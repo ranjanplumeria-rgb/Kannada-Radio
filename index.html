@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ಕನ್ನಡ ರೇಡಿಯೋ</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:48px 10px 16px;background:#1f3a36;font:16px Georgia,serif;color:#f3e2b5}
+.set{position:relative;max-width:520px;margin:auto;padding:14px;border-radius:26px;background:repeating-linear-gradient(177deg,#6b3416 0 5px,#7a3d1a 5px 9px,#5e2d12 9px 16px);box-shadow:inset 0 3px 4px #d99b62,inset 0 -6px 10px #2a1206,0 14px 24px #0008}
+.set:before{content:"";position:absolute;width:4px;height:70px;right:45px;top:-66px;background:linear-gradient(90deg,#eee,#777);transform:rotate(18deg);transform-origin:bottom}
+h1{margin:0 0 10px;text-align:center;font-size:1.3rem;color:#f0cd7a;text-shadow:0 1px 2px #000}
+.cloth{height:110px;border:6px solid #c9a355;border-radius:14px;background:repeating-linear-gradient(0deg,#0004 0 2px,transparent 2px 5px),repeating-linear-gradient(90deg,#c8ac77 0 2px,#8f7247 2px 5px)}
+.glass{margin-top:12px;padding:8px 12px;border:4px solid #c9a355;border-radius:8px;background:#4b3417;color:#2d1a08;transition:background .5s}
+.on .glass{background:radial-gradient(#ffedaf,#e5ab4c)}
+.scale{display:flex;justify-content:space-between;font-size:12px}
+.track{position:relative;height:34px;margin:0 8px;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 5%)  bottom/100% 8px no-repeat}
+#needle{position:absolute;top:0;bottom:0;width:3px;background:#c0180f;margin-left:-1px}
+#name{min-height:2.8em;text-align:center;font-weight:bold}
+.knobs{display:flex;justify-content:space-between;align-items:center;margin-top:14px;text-align:center}
+.knob{width:88px;height:88px;border-radius:50%;margin:auto;touch-action:none;cursor:grab;border:4px solid #c9a355;background:repeating-conic-gradient(#222 0 6deg,#444 6deg 12deg);box-shadow:0 6px 8px #0009;position:relative}
+.knob:after{content:"";position:absolute;left:calc(50% - 3px);top:6px;width:6px;height:22px;border-radius:3px;background:#f3e2b5}
+.knob:focus-visible,button:focus-visible{outline:3px solid #fff}
+button{font:inherit;border:3px solid #c9a355;border-radius:8px;background:linear-gradient(#fbf0d0,#c9b98c);color:#2d1a08;padding:8px 14px;box-shadow:0 4px 0 #2a1206}
+button:active{transform:translateY(3px);box-shadow:none}
+</style></head><body>
+<div class="set" id="set">
+<h1>ಕನ್ನಡ ರೇಡಿಯೋ</h1>
+<div class="cloth"></div>
+<div class="glass"><div class="scale"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span></div>
+<div class="track"><span id="needle"></span></div>
+<div id="name" role="status">Scripts are not running. Open in Chrome or Safari.</div></div>
+<div class="knobs">
+<div><div class="knob" id="vk" tabindex="0" role="slider" aria-label="Volume"></div>Volume</div>
+<div><button id="power">Power</button></div>
+<div><div class="knob" id="tk" tabindex="0" role="slider" aria-label="Tuning"></div>Tuning</div>
+</div>
+<div id="btns" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"></div>
+<audio id="a" controls style="width:100%;margin-top:12px"></audio></div>
+<script>
+var $=function(i){return document.getElementById(i)},audio=$('a'),on=false,cur=-1,hls,ctx,gain,timer,f=89,v=0.8;
+var air='https://airhlspush.pc.cdn.bitgravity.com/httppush/hlspbaudio026/hlspbaudio026_Auto.m3u8';
+var list=[['Vividh Bharati Kannada',air],['Kannada Hits','https://stream.zeno.fm/68snnbug8rhvv'],['Radio AMR Kannada','https://stream.zenolive.com/7g8axtgtsg0uv'],['Janadhwani Kannada','https://d3n2o48cmfppr2.cloudfront.net/svymradio.m3u8']];
+function freq(i){return 89+i*18/Math.max(list.length-1,1)}
+function hiss(x){if(gain)gain.gain.value=on?x*v:0}
+function noise(){var C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!ctx){ctx=new C();var b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0),n=ctx.createBufferSource(),i;for(i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;n.loop=true;gain=ctx.createGain();gain.gain.value=0;n.connect(gain);gain.connect(ctx.destination);n.start()}ctx.resume()}
+function stop(){audio.pause();if(hls){hls.destroy();hls=null}}
+function show(t){$('name').textContent=f.toFixed(1)+' MHz: '+t}
+function dead(){if(cur<0)return;hiss(0.05);show(list[cur][0]+' failed (error '+(audio.error?audio.error.code:'stream')+')')}
+function play(i){var u=list[i][1];
+ if(u.indexOf('.m3u8')>0&&!audio.canPlayType('application/vnd.apple.mpegurl')&&window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(u);hls.attachMedia(audio);hls.on(Hls.Events.ERROR,function(e,d){if(d.fatal)dead()})}else audio.src=u;
+ resume()}
+function resume(){var p=audio.play();if(p)p.catch(function(e){if(e.name==='NotAllowedError')show('tap the Tuning knob to start');else if(e.name!=='AbortError')dead()})}
+function update(){var hit=-1;list.forEach(function(s,i){if(Math.abs(freq(i)-f)<0.5)hit=i});
+ $('needle').style.left=(f-88)*5+'%';$('tk').style.transform='rotate('+((f-98)*14)+'deg)';$('tk').setAttribute('aria-valuenow',f.toFixed(1));
+ if(on&&hit>=0&&hit===cur)return;
+ clearTimeout(timer);stop();cur=-1;show(hit<0?'static':list[hit][0]+(on?' (tuning…)':' (press Power)'));
+ hiss(0.07);if(on&&hit>=0){cur=hit;play(hit)}}
+audio.onplaying=function(){if(cur>=0){hiss(0);show(list[cur][0]+' (on air)')}};
+audio.onerror=function(){if(audio.getAttribute('src'))dead()};
+function tune(x){f=Math.min(108,Math.max(88,x));update()}
+function volume(x){v=Math.min(1,Math.max(0,x));audio.volume=v;$('vk').style.transform='rotate('+(v*270-135)+'deg)';$('vk').setAttribute('aria-valuenow',Math.round(v*100));if(cur<0)hiss(0.07)}
+function knob(el,get,set,scale){var x,start,down=false;
+ el.onpointerdown=function(e){down=true;x=e.clientX-e.clientY;start=get();el.setPointerCapture(e.pointerId)};
+ el.onpointermove=function(e){if(down)set(start+(e.clientX-e.clientY-x)*scale)};
+ el.onpointerup=el.onpointercancel=function(){down=false;if(on&&cur>=0&&audio.paused)resume()};
+ el.onkeydown=function(e){var d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d){e.preventDefault();set(get()+d*scale*10)}}}
+knob($('tk'),function(){return f},tune,0.08);knob($('vk'),function(){return v},volume,0.006);
+$('power').onclick=function(){on=!on;$('set').classList.toggle('on',on);if(on)noise();cur=-1;update();if(!on)hiss(0)};
+function buttons(){$('btns').textContent='';list.forEach(function(x,i){var b=document.createElement('button');b.textContent=x[0];b.onclick=function(){on=true;$('set').classList.add('on');try{noise()}catch(e){}cur=-1;f=freq(i);update()};$('btns').appendChild(b)})}
+volume(v);update();buttons();
+// more Kannada stations from the public directory, if reachable
+fetch('https://de1.api.radio-browser.info/json/stations/search?language=kannada&hidebroken=true&is_https=true&order=clickcount&reverse=true&limit=20')
+.then(function(r){return r.json()}).then(function(data){
+ if(on)return;
+ data.forEach(function(s){if(list.length<10&&!list.some(function(x){return x[1]===s.url_resolved}))list.push([s.name.trim(),s.url_resolved])});update();buttons();
+}).catch(function(){});
+</script></body></html>
